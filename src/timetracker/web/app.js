@@ -107,12 +107,13 @@ function renderNow() {
 }
 
 // --- Auto-end -------------------------------------------------------------
-// When the switch is on, a work session is ended at its planned end (the
-// recorded end is the planned end itself, even if the page notices late, e.g.
-// after the laptop slept). The switch starts from the server's `auto_end`
-// setting; a change is kept for this browser tab only. It only acts on planned
-// ends that come after it was switched on (or the page was loaded), so turning
-// it on during an overrun does not cut that session short retroactively.
+// A work session is ended at the first moment when both the switch is on and
+// its planned time is over: the later of its planned end and when the switch
+// was last turned on (or the page loaded). That moment is recorded as the end
+// even if the page notices late, e.g. after the laptop slept. The planned end
+// is taken from the latest status, so extending a session postpones it. The
+// switch starts from the server's `auto_end` setting; a change is kept for
+// this browser tab only.
 const AUTO_END_KEY = "timetracker.autoEnd";
 let autoEndArmedAt = Date.now();
 let autoEndBusy = false;
@@ -149,13 +150,13 @@ function autoEndChanged() {
   renderNow();
 }
 
-// Planned end (ms since the epoch) of the running work session that auto-end
-// should end now, or null.
+// When (ms since the epoch) the running work session should be recorded as
+// ended if auto-end should end it now, else null.
 function autoEndDue() {
   const active = state && state.active;
   if (!$("auto-end").checked || !active || active.type !== "work") return null;
   const plannedEnd = Date.parse(active.start) + active.planned_s * 1000;
-  return serverNow() >= plannedEnd && plannedEnd >= autoEndArmedAt ? plannedEnd : null;
+  return serverNow() >= plannedEnd ? Math.max(plannedEnd, autoEndArmedAt) : null;
 }
 
 async function checkAutoEnd() {
@@ -165,9 +166,9 @@ async function checkAutoEnd() {
     // Re-check against fresh state: the session may have been ended or
     // extended elsewhere since the last poll.
     await refresh();
-    const plannedEnd = autoEndDue();
-    if (plannedEnd !== null) {
-      await act("POST", "/api/sessions/end", { at: new Date(plannedEnd).toISOString() });
+    const endAt = autoEndDue();
+    if (endAt !== null) {
+      await act("POST", "/api/sessions/end", { at: new Date(endAt).toISOString() });
     }
   } finally {
     autoEndBusy = false;

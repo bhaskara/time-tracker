@@ -11,8 +11,9 @@ relatively.
 
 - `index.html`, `app.js` — the day view: polls `/api/status`, renders the
   timer, progress, session list and working-memory panel, and handles the
-  keyboard shortcuts. Its auto-end switch (key `u`) ends a work session at its
-  planned end; it starts from the server's `auto_end` setting and a change
+  keyboard shortcuts. Its auto-end switch (key `u`) ends a work session as
+  soon as the switch is on and the planned time is over (recording the later
+  of the planned end and the moment the switch went on); it starts from the server's `auto_end` setting and a change
   lasts for that browser tab.
 - `review.html`, `review.js` — the review page: a bar per day for a month,
   the selected day's sessions (editable as on the day view) with that day's
