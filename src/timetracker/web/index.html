@@ -36,6 +36,9 @@
     <button data-act="end">End</button>
     <button data-act="signoff">Sign off</button>
     <button data-act="review">Review</button>
+    <label id="auto-end-switch" title="End work sessions at their planned end (u)">
+      <input id="auto-end" type="checkbox"> auto-end
+    </label>
   </nav>
   <div id="msg" role="status"></div>
 
@@ -91,6 +94,7 @@
       <tr><td><kbd>d</kbd></td><td>Start a distraction</td></tr>
       <tr><td><kbd>e</kbd></td><td>End the current session</td></tr>
       <tr><td><kbd>a</kbd></td><td>Say the current session really started N minutes ago</td></tr>
+      <tr><td><kbd>u</kbd></td><td>Toggle auto-end: end work sessions at their planned end</td></tr>
       <tr><td><kbd>t</kbd></td><td>Edit today's target (hours)</td></tr>
       <tr><td><kbd>j</kbd> <kbd>k</kbd></td><td>Select a session in the list (arrow keys also work)</td></tr>
       <tr><td><kbd>Enter</kbd></td><td>Edit the selected session; <kbd>Enter</kbd> again saves. Clicking a row selects it, double-clicking edits it</td></tr>

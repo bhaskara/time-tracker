@@ -63,7 +63,7 @@ def main() -> None:
     """Run the server until interrupted."""
     config = load_config()
     # No access log: the web page polls every few seconds.
-    uvicorn.run(create_app(build_workspaces(config)), host=HOST, port=config.port, access_log=False)
+    uvicorn.run(create_app(build_workspaces(config), auto_end_default=config.auto_end), host=HOST, port=config.port, access_log=False)
 
 
 if __name__ == "__main__":

@@ -64,6 +64,9 @@ class Config:
         configured.
     backup_keep : int
         Number of most recent snapshots to keep (per workspace).
+    auto_end : bool
+        Initial state of the web page's auto-end switch, which ends a work
+        session at its planned end. Each browser tab can change it.
     workspaces : tuple[WorkspaceConfig, ...]
         Workspaces declared in addition to the default one.
     """
@@ -75,6 +78,7 @@ class Config:
     alert_popups: bool = False
     backup_dir: Path | None = None
     backup_keep: int = 14
+    auto_end: bool = False
     workspaces: tuple[WorkspaceConfig, ...] = ()
 
     def all_workspaces(self) -> tuple[WorkspaceConfig, ...]:

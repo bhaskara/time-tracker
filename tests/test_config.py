@@ -15,9 +15,10 @@ def test_missing_file_gives_defaults(tmp_path):
 def test_file_overrides_defaults(tmp_path):
     """Keys in the file override defaults; paths are converted."""
     path = tmp_path / "config.toml"
-    path.write_text('port = 9000\ndb_path = "/tmp/x.sqlite3"\n')
+    path.write_text('port = 9000\ndb_path = "/tmp/x.sqlite3"\nauto_end = true\n')
     config = load_config(path)
-    assert (config.port, config.db_path) == (9000, Path("/tmp/x.sqlite3"))
+    assert (config.port, config.db_path, config.auto_end) == (9000, Path("/tmp/x.sqlite3"), True)
+    assert Config().auto_end is False
     assert config.timezone == Config().timezone
 
 

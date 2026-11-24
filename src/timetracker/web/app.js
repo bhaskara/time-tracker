@@ -82,7 +82,8 @@ function nowView() {
   if (active.type === "break") {
     return { ...view("break", "Break", Math.max(0, Math.ceil(remaining / 60)), "left", `${started} · ends when the credit runs out`), expired: remaining <= 0 };
   }
-  const planned = `planned ${duration(active.planned_s)} · ${started}`;
+  const autoEnd = $("auto-end").checked ? " · auto-ends" : "";
+  const planned = `planned ${duration(active.planned_s)} · ${started}${autoEnd}`;
   if (remaining < 0 && remaining > -60) {
     return view("overrun", "Work · time's up", 0, "left", planned);
   }
@@ -103,6 +104,74 @@ function renderNow() {
   $("sub").textContent = view.sub;
   // The server ends a break at its cap; fetch the new state once that passes.
   if (view.expired && Date.now() - fetchedAt > 1000) refresh();
+}
+
+// --- Auto-end -------------------------------------------------------------
+// When the switch is on, a work session is ended at its planned end (the
+// recorded end is the planned end itself, even if the page notices late, e.g.
+// after the laptop slept). The switch starts from the server's `auto_end`
+// setting; a change is kept for this browser tab only. It only acts on planned
+// ends that come after it was switched on (or the page was loaded), so turning
+// it on during an overrun does not cut that session short retroactively.
+const AUTO_END_KEY = "timetracker.autoEnd";
+let autoEndArmedAt = Date.now();
+let autoEndBusy = false;
+
+function readStoredAutoEnd() {
+  try {
+    const stored = sessionStorage.getItem(AUTO_END_KEY);
+    return stored === null ? null : stored === "true";
+  } catch (e) {
+    return null;
+  }
+}
+
+async function initAutoEnd() {
+  let initial = readStoredAutoEnd();
+  if (initial === null) {
+    try {
+      initial = (await api("GET", "/api/client-settings")).auto_end;
+    } catch (e) {
+      initial = false;
+    }
+  }
+  $("auto-end").checked = initial;
+  renderNow();
+}
+
+function autoEndChanged() {
+  if ($("auto-end").checked) autoEndArmedAt = Date.now();
+  try {
+    sessionStorage.setItem(AUTO_END_KEY, String($("auto-end").checked));
+  } catch (e) {
+    // Storage unavailable: the switch still works until the page is reloaded.
+  }
+  renderNow();
+}
+
+// Planned end (ms since the epoch) of the running work session that auto-end
+// should end now, or null.
+function autoEndDue() {
+  const active = state && state.active;
+  if (!$("auto-end").checked || !active || active.type !== "work") return null;
+  const plannedEnd = Date.parse(active.start) + active.planned_s * 1000;
+  return serverNow() >= plannedEnd && plannedEnd >= autoEndArmedAt ? plannedEnd : null;
+}
+
+async function checkAutoEnd() {
+  if (autoEndBusy || autoEndDue() === null) return;
+  autoEndBusy = true;
+  try {
+    // Re-check against fresh state: the session may have been ended or
+    // extended elsewhere since the last poll.
+    await refresh();
+    const plannedEnd = autoEndDue();
+    if (plannedEnd !== null) {
+      await act("POST", "/api/sessions/end", { at: new Date(plannedEnd).toISOString() });
+    }
+  } finally {
+    autoEndBusy = false;
+  }
 }
 
 function renderProgress() {
@@ -285,12 +354,13 @@ const ACTIONS = {
   remove: () => table.deleteSelected(),
   breakAfter: () => table.breakAfterSelected(),
   review: () => { window.location.href = "review.html"; },
+  autoEnd: () => { $("auto-end").checked = !$("auto-end").checked; autoEndChanged(); },
   help: () => { $("help").hidden = !$("help").hidden; },
 };
 
 const KEYS = {
   w: "focus", r: "repeat", b: "break", d: "distraction", e: "end", s: "signoff", t: "target", "?": "help",
-  a: "ago", v: "review", m: "memory", j: "down", ArrowDown: "down", k: "up", ArrowUp: "up", Enter: "edit", n: "add", x: "remove", Delete: "remove", B: "breakAfter",
+  a: "ago", u: "autoEnd", v: "review", m: "memory", j: "down", ArrowDown: "down", k: "up", ArrowUp: "up", Enter: "edit", n: "add", x: "remove", Delete: "remove", B: "breakAfter",
 };
 
 document.addEventListener("keydown", (event) => {
@@ -324,6 +394,7 @@ $("actions").addEventListener("click", (event) => {
   button.blur();
   ACTIONS[button.dataset.act]();
 });
+$("auto-end").addEventListener("change", () => { $("auto-end").blur(); autoEndChanged(); });
 $("target-text").addEventListener("click", editTarget);
 $("target-input").addEventListener("keydown", (event) => { if (event.key === "Enter") closeTarget(true); });
 $("target-input").addEventListener("blur", () => closeTarget(false));
@@ -341,8 +412,9 @@ $("memory-edit").addEventListener("input", () => {
 // Leaving the box (Esc or clicking elsewhere) saves and shows the rendered notes.
 $("memory-edit").addEventListener("blur", closeNotes);
 
+initAutoEnd();
 refresh();
 loadNotes();
 setInterval(refresh, POLL_MS);
 setInterval(loadNotes, POLL_MS);
-setInterval(renderNow, 1000);
+setInterval(() => { renderNow(); checkAutoEnd(); }, 1000);

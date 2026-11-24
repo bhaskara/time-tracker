@@ -50,6 +50,9 @@ kbd {
 .unit { color: var(--muted); }
 #actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 #actions button { font-size: 13px; padding: 5px 9px; }
+#auto-end-switch { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); margin-left: auto; cursor: pointer; user-select: none; }
+#auto-end-switch:has(input:checked) { color: var(--text); }
+#auto-end { margin: 0; accent-color: var(--work); }
 #msg { min-height: 22px; margin-top: 6px; color: var(--overrun); font-size: 13px; }
 
 #progress { margin-top: 12px; }
@@ -157,7 +160,7 @@ textarea:focus { outline: 2px solid var(--work); outline-offset: 1px; }
 .md li.task { list-style: none; margin-left: -22px; }
 .md li.task input { margin: 0 8px 0 2px; vertical-align: middle; accent-color: var(--work); }
 .md .done { color: var(--muted); text-decoration: line-through; }
-.md hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0; }
+.md hr { border: 0; border-top: 2px solid #4b525d; margin: 14px 0; }
 .md code { font: 13px ui-monospace, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 .md pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; }
 .md pre code { border: 0; padding: 0; background: none; }

@@ -51,6 +51,34 @@ def test_end_with_nothing_active_is_409(client):
     assert r.status_code == 409 and "no active session" in r.json()["detail"]
 
 
+def test_end_at_a_past_time(client, clock):
+    """Ending with ``at`` records that time; a time before the start or in the future is refused."""
+    started = client.post("/api/sessions", json={"type": "work", "planned_minutes": 25}).json()
+    clock.advance(40)
+    assert client.post("/api/sessions/end", json={"at": clock.now().isoformat()}).status_code == 200
+    client.delete(f"/api/sessions/{started['id']}")
+
+    started = client.post("/api/sessions", json={"type": "work", "planned_minutes": 25}).json()
+    clock.advance(40)
+    before_start = (clock.now() - timedelta(minutes=41)).isoformat()
+    future = (clock.now() + timedelta(minutes=1)).isoformat()
+    assert client.post("/api/sessions/end", json={"at": before_start}).status_code == 409
+    assert client.post("/api/sessions/end", json={"at": future}).status_code == 409
+
+    planned_end = (clock.now() - timedelta(minutes=15)).isoformat()
+    ended = client.post("/api/sessions/end", json={"at": planned_end}).json()
+    assert ended["id"] == started["id"] and ended["end"] == planned_end
+
+
+def test_client_settings(tracker):
+    """The web page's auto-end default comes from the app's configuration."""
+    assert TestClient(create_app(Workspaces.single(tracker))).get(
+        "/api/client-settings"
+    ).json() == {"auto_end": False}
+    on = TestClient(create_app(Workspaces.single(tracker), auto_end_default=True))
+    assert on.get("/api/client-settings").json() == {"auto_end": True}
+
+
 def test_invalid_requests_rejected(client):
     """Bad types, non-positive durations and malformed dates are rejected."""
     assert client.post("/api/sessions", json={"type": "nap"}).status_code == 422

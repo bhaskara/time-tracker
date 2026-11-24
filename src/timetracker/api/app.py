@@ -62,6 +62,12 @@ class AppendRequest(BaseModel):
     text: str
 
 
+class EndRequest(BaseModel):
+    """Body of a request to end the active session; without ``at`` it ends now."""
+
+    at: AwareDatetime | None = None
+
+
 class TargetRequest(BaseModel):
     """Body of a request to set a day's target."""
 
@@ -355,10 +361,10 @@ def workspace_router(workspaces: Workspaces, name: str) -> APIRouter:
         return session_json(session)
 
     @router.post("/sessions/end")
-    def end_session() -> dict:
-        """End the active session."""
+    def end_session(request: EndRequest | None = None) -> dict:
+        """End the active session, now or at a past time ``at``."""
         try:
-            session = tracker.end()
+            session = tracker.end(None if request is None else request.at)
         except ValueError as e:
             raise HTTPException(status_code=409, detail=str(e))
         return session_json(session)
@@ -416,7 +422,9 @@ def workspace_router(workspaces: Workspaces, name: str) -> APIRouter:
     return router
 
 
-def create_app(workspaces: Workspaces, tick_interval: float = 1.0) -> FastAPI:
+def create_app(
+    workspaces: Workspaces, tick_interval: float = 1.0, auto_end_default: bool = False
+) -> FastAPI:
     """Build the HTTP application.
 
     Parameters
@@ -426,13 +434,17 @@ def create_app(workspaces: Workspaces, tick_interval: float = 1.0) -> FastAPI:
         ``tick_interval`` seconds while the app runs.
     tick_interval : float
         Seconds between ticks.
+    auto_end_default : bool
+        Initial state of the web page's auto-end switch, served at
+        ``/api/client-settings``.
 
     Returns
     -------
     FastAPI
         The application. The default workspace's API is under ``/api`` and
         its web page at ``/``; each workspace (the default too) is also at
-        ``/w/<name>/api`` and ``/w/<name>/``. ``/api/workspaces`` lists them.
+        ``/w/<name>/api`` and ``/w/<name>/``. ``/api/workspaces`` lists them and
+        ``/api/client-settings`` gives the web page's defaults.
     """
 
     @asynccontextmanager
@@ -450,6 +462,11 @@ def create_app(workspaces: Workspaces, tick_interval: float = 1.0) -> FastAPI:
     def get_workspaces() -> list[dict]:
         """Every workspace, its URL path and its running session."""
         return workspaces_json(workspaces)
+
+    @app.get("/api/client-settings")
+    def get_client_settings() -> dict:
+        """Defaults for the web page's own switches."""
+        return {"auto_end": auto_end_default}
 
     app.include_router(workspace_router(workspaces, workspaces.default), prefix="/api")
     for name in workspaces.names:

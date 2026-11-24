@@ -26,7 +26,8 @@ Serves the web page and API on http://127.0.0.1:8765 (loopback only) and chimes 
 session's time is up (pop-ups for those alerts are off unless `alert_popups = true`). Data lives in
 `~/.local/share/timetracker/timetracker.sqlite3`. Optional settings go in
 `~/.config/timetracker/config.toml` (`port`, `db_path`, `sound_file`,
-`timezone`, `alert_popups`, and `[workspaces.<name>]` tables for separate
+`timezone`, `alert_popups`, `auto_end` (initial state of the web page's
+auto-end switch, default false), and `[workspaces.<name>]` tables for separate
 trackers such as personal tasks; see `deploy/README.md`). Endpoints are listed in `src/timetracker/api/README.md`.
 
 ```

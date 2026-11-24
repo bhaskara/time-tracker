@@ -6,9 +6,11 @@ const $ = (id) => document.getElementById(id);
 
 // API paths are written as "/api/..." but fetched relative to the page, so the
 // same pages serve the default workspace at "/" and any other under
-// "/w/<name>/". Only "/api/workspaces" (the list of all of them) is absolute.
+// "/w/<name>/". Only the server-wide "/api/workspaces" (the list of all of
+// them) and "/api/client-settings" are absolute.
+const SERVER_WIDE = ["/api/workspaces", "/api/client-settings"];
 async function api(method, path, body) {
-  const url = path === "/api/workspaces" ? path : path.replace(/^\//, "");
+  const url = SERVER_WIDE.includes(path) ? path : path.replace(/^\//, "");
   const response = await fetch(url, {
     method,
     headers: body ? { "content-type": "application/json" } : {},
