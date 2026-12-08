@@ -27,7 +27,8 @@ session's time is up (pop-ups for those alerts are off unless `alert_popups = tr
 `~/.local/share/timetracker/timetracker.sqlite3`. Optional settings go in
 `~/.config/timetracker/config.toml` (`port`, `db_path`, `sound_file`,
 `timezone`, `alert_popups`, `auto_end` (initial state of the web page's
-auto-end switch, default false), and `[workspaces.<name>]` tables for separate
+auto-end switch, default false), `break_fraction` (break credit per unit
+of the work just before it, default 0.2), and `[workspaces.<name>]` tables for separate
 trackers such as personal tasks; see `deploy/README.md`). Endpoints are listed in `src/timetracker/api/README.md`.
 
 ```

@@ -6,6 +6,8 @@ import tomllib
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
 
+from timetracker.core.model import Rules
+
 
 def _xdg(variable: str, fallback: str) -> Path:
     """Resolve an XDG base directory."""
@@ -67,6 +69,9 @@ class Config:
     auto_end : bool
         Initial state of the web page's auto-end switch, which ends a work
         session at its planned end. Each browser tab can change it.
+    break_fraction : float
+        Break credit earned per unit of contiguous work before the break, in
+        [0, 1]; applies to every workspace.
     workspaces : tuple[WorkspaceConfig, ...]
         Workspaces declared in addition to the default one.
     """
@@ -79,6 +84,7 @@ class Config:
     backup_dir: Path | None = None
     backup_keep: int = 14
     auto_end: bool = False
+    break_fraction: float = Rules().break_fraction
     workspaces: tuple[WorkspaceConfig, ...] = ()
 
     def all_workspaces(self) -> tuple[WorkspaceConfig, ...]:
@@ -147,8 +153,8 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     Raises
     ------
     ValueError
-        If the file contains a key that is not a ``Config`` field, or a
-        workspace with a bad name, unknown key or out-of-range target.
+        If the file contains a key that is not a ``Config`` field, a
+        ``break_fraction`` outside [0, 1], or a workspace with a bad name, unknown key or out-of-range target.
     """
     if not path.is_file():
         return Config()
@@ -158,6 +164,9 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     unknown = set(raw) - known
     if unknown:
         raise ValueError(f"unknown keys in {path}: {sorted(unknown)}")
+    fraction = raw.get("break_fraction", Config.break_fraction)
+    if not isinstance(fraction, (int, float)) or isinstance(fraction, bool) or not 0 <= fraction <= 1:
+        raise ValueError(f"break_fraction in {path} must be a number in [0, 1], got {fraction!r}")
     declared = raw.pop("workspaces", {})
     if not isinstance(declared, dict):
         raise ValueError(f"'workspaces' in {path} must be a table of [workspaces.<name>] tables")

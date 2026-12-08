@@ -373,7 +373,7 @@ def execute(args: argparse.Namespace, client: Client) -> str:
     """
     command = args.command or "status"
     if command == "help":
-        return GUIDE.rstrip()
+        return GUIDE.format(break_percent=100 * load_config().break_fraction).rstrip()
     if command == "backup":
         return run_backup(args, load_config())
     if command == "workspaces":

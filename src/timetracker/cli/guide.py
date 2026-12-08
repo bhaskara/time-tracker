@@ -1,4 +1,7 @@
-"""The long-form guide printed by ``tt help``."""
+"""The long-form guide printed by ``tt help``.
+
+``GUIDE`` is a ``str.format`` template with one field, ``break_percent``.
+"""
 
 GUIDE = """\
 tt - time tracker
@@ -11,8 +14,8 @@ SESSION TYPES
   work         Has a label and a planned duration. Counts toward the daily
                target, including time past the planned end. Chimes at the
                planned end and every 5 minutes after.
-  break        Counts as work up to min(20% of the work just before it,
-               15 min), then ends by itself. Needs work directly before it.
+  break        Counts as work up to min({break_percent:g}% of the work just before
+               it, 15 min), then ends by itself. Needs work directly before it.
   distraction  Not working, not a real break. Counts against you: its
                duration plus a fixed 10 min switch cost.
 

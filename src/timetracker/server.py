@@ -39,7 +39,9 @@ def build_workspaces(config: Config) -> Workspaces:
     clock = SystemClock()
     notifier = LinuxNotifier(config.sound_file)
     presence = ScreenLockPresence()
-    base_rules = replace(Rules(), timezone=ZoneInfo(config.timezone))
+    base_rules = replace(
+        Rules(), timezone=ZoneInfo(config.timezone), break_fraction=float(config.break_fraction)
+    )
     built = []
     for settings in config.all_workspaces():
         rules = base_rules

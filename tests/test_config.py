@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from timetracker.config import Config, WorkspaceConfig, load_config
+from timetracker.core.model import Rules
 
 
 def test_missing_file_gives_defaults(tmp_path):
@@ -65,4 +66,21 @@ def test_bad_workspace_declarations_rejected(tmp_path, text):
     path = tmp_path / "config.toml"
     path.write_text(text)
     with pytest.raises(ValueError):
+        load_config(path)
+
+
+def test_break_fraction_read_from_file(tmp_path):
+    """break_fraction defaults to the rules' default and can be overridden."""
+    assert Config().break_fraction == Rules().break_fraction
+    path = tmp_path / "config.toml"
+    path.write_text("break_fraction = 0.25\n")
+    assert load_config(path).break_fraction == 0.25
+
+
+@pytest.mark.parametrize("value", ["-0.1", "1.5", '"0.25"', "true"])
+def test_bad_break_fraction_rejected(tmp_path, value):
+    """A break_fraction that is not a number in [0, 1] is an error."""
+    path = tmp_path / "config.toml"
+    path.write_text(f"break_fraction = {value}\n")
+    with pytest.raises(ValueError, match="break_fraction"):
         load_config(path)
